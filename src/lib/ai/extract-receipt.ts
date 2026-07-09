@@ -9,6 +9,9 @@ import { join } from "path";
 const execFileAsync = promisify(execFile);
 
 // ─── Schemas ──────────────────────────────────────────────────────────────────
+// Strict schemas below define the output *type* only. The model's raw JSON is
+// parsed with the lenient Raw* schemas further down and normalized into this
+// shape — a single malformed field must never discard the whole receipt.
 
 const ReceiptItemSchema = z.object({
   description: z.string(),
@@ -27,6 +30,69 @@ const ExtractedReceiptSchema = z.object({
 
 export type ExtractedReceipt = z.infer<typeof ExtractedReceiptSchema>;
 export type ExtractedReceiptItem = z.infer<typeof ReceiptItemSchema>;
+
+// ─── Lenient parsing (model output is not trustworthy) ────────────────────────
+// Vision models occasionally omit unitMyr, emit negative amounts, or send
+// amounts as "RM 45.00" strings instead of numbers. None of that should throw
+// and drop the whole receipt — coerce what we can, derive what's missing.
+
+/** Coerce any number-ish value to a finite non-negative number, else undefined.
+ * Strips currency symbols ("RM 45.00" → 45), clamps negatives (model emits -x). */
+export function toNonNegNum(v: unknown): number | undefined {
+  if (v === null || v === undefined || v === "") return undefined;
+  const n = typeof v === "number" ? v : Number(String(v).replace(/[^0-9.\-]/g, ""));
+  return Number.isFinite(n) ? Math.abs(n) : undefined;
+}
+
+const RawItemSchema = z.object({
+  description: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() ? v.trim() : undefined),
+    z.string().optional()
+  ),
+  qty: z.preprocess((v) => {
+    const n = toNonNegNum(v);
+    return n && n >= 1 ? Math.round(n) : undefined;
+  }, z.number().int().positive().default(1)),
+  unitMyr: z.preprocess(toNonNegNum, z.number().nonnegative().optional()),
+  amountMyr: z.preprocess(toNonNegNum, z.number().nonnegative().optional()),
+});
+
+export const RawExtractedSchema = z.object({
+  receiptDate: z.string().nullable().optional(),
+  vendor: z.string().nullable().optional(),
+  totalMyr: z.preprocess(toNonNegNum, z.number().nonnegative().optional()),
+  items: z.array(RawItemSchema).default([]),
+  confidence: z.preprocess(
+    (v) => { const n = Number(v); return Number.isFinite(n) ? n : undefined; },
+    z.number().min(0).max(1).default(0.5)
+  ),
+});
+
+/** Turn a leniently-parsed raw receipt into a guaranteed-valid ExtractedReceipt:
+ * derives whichever of unitMyr/amountMyr is missing from the other, and drops
+ * rows that carry neither a description nor any money (pure model noise). */
+export function normalizeReceipt(raw: z.infer<typeof RawExtractedSchema>): ExtractedReceipt {
+  const items: ExtractedReceiptItem[] = [];
+  for (const it of raw.items) {
+    const qty = it.qty ?? 1;
+    let unit = it.unitMyr;
+    let amount = it.amountMyr;
+    if (amount === undefined && unit !== undefined) amount = unit * qty;
+    if (unit === undefined && amount !== undefined) unit = qty > 0 ? amount / qty : amount;
+    if (unit === undefined && amount === undefined) { unit = 0; amount = 0; }
+    const description = it.description ?? "Item";
+    // drop pure-noise rows (no description AND no money)
+    if (description === "Item" && amount === 0 && unit === 0) continue;
+    items.push({ description, qty, unitMyr: unit!, amountMyr: amount! });
+  }
+  return {
+    receiptDate: raw.receiptDate ?? null,
+    vendor: raw.vendor ?? null,
+    totalMyr: raw.totalMyr ?? null,
+    items,
+    confidence: raw.confidence,
+  };
+}
 
 // ─── Interface ────────────────────────────────────────────────────────────────
 
@@ -115,7 +181,7 @@ export class OllamaExtractor implements ReceiptExtractor {
 
       const data = await res.json();
       const raw = JSON.parse(data.response ?? "{}");
-      return ExtractedReceiptSchema.parse(raw);
+      return normalizeReceipt(RawExtractedSchema.parse(raw));
     } finally {
       clearTimeout(timer);
     }
@@ -154,7 +220,7 @@ export class GeminiExtractor implements ReceiptExtractor {
     if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
     const data = await res.json();
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-    return ExtractedReceiptSchema.parse(JSON.parse(text));
+    return normalizeReceipt(RawExtractedSchema.parse(JSON.parse(text)));
   }
 }
 
