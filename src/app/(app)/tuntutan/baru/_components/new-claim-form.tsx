@@ -253,7 +253,7 @@ export function NewClaimForm({ receipts, remaining, limit, isAhliMajlis, resubmi
                             onChange={(e) => setBeneficiaryFor(r.id, ClaimFor.CHILD, e.target.value)}
                             className="border rounded px-2 py-1 text-xs w-16"
                           >
-                            {[1,2,3,4,5,6,7,8].map((n) => (
+                            {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
                               <option key={n} value={n}>{n}</option>
                             ))}
                           </select>
