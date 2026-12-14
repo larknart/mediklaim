@@ -10,6 +10,7 @@
   "overrides": {
     "cross-spawn": "^7.1.2",
     "brace-expansion@^1": "^1.1.22",
-    "brace-expansion@^2": "^2.1.8"
+    "brace-expansion@^2": "^2.1.8",
+    "effect": "^3.22.1"
   }
 }
