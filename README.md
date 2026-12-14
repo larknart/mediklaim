@@ -206,8 +206,8 @@ npm run seed          # Seed default admin user and settings
 ## Deployment (Coolify)
 
 1. Add all environment variables from `.env.example`
-2. Build command: `npm run build`
-3. Start command: `npx prisma migrate deploy && npm start`
+2. Build pack: Dockerfile (the image has no npm/npx; the Dockerfile builds and starts the app)
+3. Run migrations from the Coolify container terminal with `prisma-migrate` (wraps `prisma migrate deploy`)
 4. PostgreSQL can be provisioned directly in Coolify
 5. Mount a storage volume at `/app/storage` for uploaded receipts
 6. Wire cron jobs via Coolify's scheduler or an external cron, authenticated with the `Authorization: Bearer` header

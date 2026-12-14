@@ -1,10 +1,10 @@
-import nodemailer from "nodemailer";
+import { createTransport, type Transporter } from "nodemailer";
 
-let _transporter: nodemailer.Transporter | null = null;
+let _transporter: Transporter | null = null;
 
 function getTransporter() {
   if (!_transporter) {
-    _transporter = nodemailer.createTransport({
+    _transporter = createTransport({
       host: process.env.SMTP_HOST ?? "localhost",
       port: parseInt(process.env.SMTP_PORT ?? "587"),
       secure: process.env.SMTP_SECURE === "true",

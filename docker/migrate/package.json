@@ -5,7 +5,7 @@
   "description": "Standalone Prisma CLI used by the production image to run migrations after npm is removed.",
   "dependencies": {
     "dotenv": "17.4.2",
-    "prisma": "7.8.0"
+    "prisma": "7.10.1"
   },
   "overrides": {
     "cross-spawn": "^7.1.2",
