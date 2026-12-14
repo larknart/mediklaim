@@ -40,7 +40,7 @@ services:
 
   migrate:
     build: .
-    command: ["npx", "prisma", "migrate", "deploy"]
+    command: ["prisma-migrate"]
     environment:
       - DATABASE_URL=${DATABASE_URL:?}
     exclude_from_hc: true

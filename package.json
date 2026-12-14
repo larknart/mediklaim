@@ -32,7 +32,7 @@
     "exceljs": "^4.4.0",
     "lucide-react": "^1.16.0",
     "multer": "^2.1.1",
-    "next": "16.2.6",
+    "next": "16.4.6",
     "next-auth": "^5.0.0-beta.31",
     "node-cron": "^4.2.1",
     "nodemailer": "^7.0.13",
@@ -43,7 +43,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "^3.8.0",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
     "tsx": "^4.22.3",
@@ -64,9 +64,14 @@
     "@types/uuid": "^10.0.0",
     "dotenv": "^17.4.2",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.4.6",
     "shadcn": "^4.8.0",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "brace-expansion@^1": "^1.1.22",
+    "brace-expansion@^2": "^2.1.8"
   }
 }

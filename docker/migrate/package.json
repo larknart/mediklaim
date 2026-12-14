@@ -1,0 +1,15 @@
+{
+  "name": "mediklaim-migrate",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Standalone Prisma CLI used by the production image to run migrations after npm is removed.",
+  "dependencies": {
+    "dotenv": "17.4.2",
+    "prisma": "7.8.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "brace-expansion@^1": "^1.1.22",
+    "brace-expansion@^2": "^2.1.8"
+  }
+}
